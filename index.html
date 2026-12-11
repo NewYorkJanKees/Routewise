@@ -3,174 +3,147 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Routewise - Slimmer onderweg</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routewise 3.0</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
 :root {
-  --blue:#1976d2;
-  --red:#df4545;
-  --green:#159968;
-  --navy:#10263b;
-  --bg:#f2f5f8;
+ --blue:#1976d2;
+ --red:#dc4545;
+ --green:#159968;
+ --navy:#10263b;
+ --bg:#f1f5f8;
 }
-
-* { box-sizing:border-box; }
-
+* {box-sizing:border-box}
 body {
-  margin:0;
-  background:var(--bg);
-  color:#172536;
-  font-family:Arial,sans-serif;
+ margin:0;
+ background:var(--bg);
+ color:#172536;
+ font-family:Arial,sans-serif;
 }
-
 header {
-  background:var(--navy);
-  color:white;
-  padding:18px 22px;
+ background:var(--navy);
+ color:white;
+ padding:18px;
 }
-
-.logo {
-  font-size:26px;
-  font-weight:bold;
-}
-
-.logo span { color:#65d6a5; }
-
+.logo {font-size:27px;font-weight:bold}
+.logo span {color:#65d6a5}
+header small {color:#cbd8e3}
 main {
-  max-width:1250px;
-  margin:20px auto;
-  padding:15px;
-  display:grid;
-  grid-template-columns:350px 1fr;
-  gap:16px;
+ max-width:1300px;
+ margin:18px auto;
+ padding:12px;
+ display:grid;
+ grid-template-columns:340px 1fr;
+ gap:15px;
 }
-
-.panel,.mapbox,.navbox {
-  background:white;
-  border:1px solid #dfe7ee;
-  border-radius:14px;
-  padding:17px;
+.panel,.mapbox,.navigation,.traffic {
+ background:white;
+ border-radius:14px;
+ padding:16px;
+ border:1px solid #dfe7ee;
 }
-
-h1 { font-size:21px; }
-
+h2 {font-size:20px;margin-top:0}
 label {
-  display:block;
-  font-weight:bold;
-  margin:14px 0 6px;
-  font-size:13px;
+ display:block;
+ font-weight:bold;
+ font-size:13px;
+ margin:13px 0 6px;
 }
-
 input[type=text] {
-  width:100%;
-  padding:12px;
-  border:1px solid #cbd5e1;
-  border-radius:8px;
-  font-size:15px;
+ width:100%;
+ padding:12px;
+ border:1px solid #cbd5e1;
+ border-radius:8px;
+ font-size:15px;
 }
-
 .check {
-  display:flex;
-  gap:8px;
-  align-items:flex-start;
-  font-weight:normal;
+ display:flex;
+ gap:8px;
+ align-items:flex-start;
+ font-weight:normal;
 }
-
 button {
-  background:var(--blue);
-  color:white;
-  border:0;
-  padding:13px;
-  border-radius:9px;
-  font-weight:bold;
-  cursor:pointer;
+ border:0;
+ border-radius:9px;
+ padding:12px;
+ background:var(--blue);
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
 }
-
-button:disabled { opacity:.5; }
-
-.full { width:100%; margin-top:15px; }
-
-.secondary {
-  background:var(--navy);
+button:disabled {opacity:.5}
+.full {width:100%;margin-top:15px}
+.dark {background:var(--navy)}
+.gray {background:#e8eef3;color:#23384b}
+.status {font-size:12px;color:#64748b;margin-top:10px}
+.right {display:grid;gap:12px}
+#map {height:460px;border-radius:10px}
+.maphead {
+ display:flex;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-bottom:12px;
 }
-
-#map {
-  height:460px;
-  border-radius:10px;
+.legend {font-size:12px}
+.dot {
+ display:inline-block;
+ width:9px;
+ height:9px;
+ border-radius:50%;
+ margin-left:8px;
 }
-
-.right {
-  display:grid;
-  gap:12px;
-}
-
 .routes {
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:10px;
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:10px;
 }
-
 .route {
-  background:white;
-  border:2px solid #dfe7ee;
-  border-radius:12px;
-  padding:13px;
-  cursor:pointer;
+ background:white;
+ border:2px solid #dfe7ee;
+ border-radius:12px;
+ padding:13px;
+ cursor:pointer;
 }
-
-.route.selected {
-  border-color:var(--green);
-  background:#f4fbf7;
+.route.selected {border-color:var(--green)}
+.route h3 {font-size:14px;margin:0 0 7px}
+.time {font-size:22px;font-weight:bold}
+.small {font-size:12px;color:#64748b}
+.navigation {
+ display:grid;
+ grid-template-columns:1fr auto;
+ align-items:center;
+ gap:10px;
 }
-
-.route h3 {
-  font-size:14px;
-  margin:0 0 8px;
+.turn {font-size:22px;font-weight:bold}
+.arrow {font-size:40px}
+.lanes {display:flex;gap:5px;margin-top:10px}
+.lane {
+ flex:1;
+ text-align:center;
+ padding:10px;
+ background:#edf1f5;
+ border-radius:5px;
+ font-size:22px;
 }
-
-.time {
-  font-size:22px;
-  font-weight:bold;
+.lane.active {
+ background:#d8f3e5;
+ color:#087a4d;
 }
-
-.small {
-  font-size:12px;
-  color:#64748b;
-}
-
-.navbox {
-  display:grid;
-  grid-template-columns:1fr auto;
-  align-items:center;
-  gap:10px;
-}
-
-.turn {
-  font-size:21px;
-  font-weight:bold;
-}
-
-.status {
-  font-size:13px;
-  color:#64748b;
-  margin-top:12px;
-}
-
 .warning {
-  background:#fff8e8;
-  padding:13px;
-  border-radius:9px;
-  font-size:12px;
-  color:#72551c;
+ padding:13px;
+ background:#fff7e6;
+ color:#70531b;
+ border-radius:10px;
+ font-size:12px;
 }
-
 @media(max-width:850px) {
-  main { grid-template-columns:1fr; }
-  .routes { grid-template-columns:1fr; }
-  #map { height:370px; }
-  .navbox { grid-template-columns:1fr; }
+ main {grid-template-columns:1fr}
+ .routes {grid-template-columns:1fr}
+ #map {height:370px}
+ .navigation {grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -178,55 +151,65 @@ button:disabled { opacity:.5; }
 <body>
 
 <header>
-  <div class="logo">ROUTE<span>WISE</span></div>
-  <div>Slimmer onderweg in Nederland</div>
+ <div class="logo">ROUTE<span>WISE</span></div>
+ <small>Slimmer onderweg in Nederland</small>
 </header>
 
 <main>
 
 <section class="panel">
 
-<h1>Plan je route</h1>
+<h2>Plan je route</h2>
 
 <label>Vertrekpunt</label>
-<input type="text" id="from" value="Drogteropslagen">
+<input id="from" value="Drogteropslagen">
 
 <label>Via een plaats (optioneel)</label>
-<input type="text" id="via" placeholder="Bijvoorbeeld Zwolle">
+<input id="via" placeholder="Bijvoorbeeld Zwolle">
 
 <label>Bestemming</label>
-<input type="text" id="to" placeholder="Bijvoorbeeld Amsterdam">
+<input id="to" placeholder="Bijvoorbeeld Utrecht">
 
 <label class="check">
 <input type="checkbox" id="relax" checked>
-<span>Relaxte route: voorkeur voor rustige wegen en snelwegen vermijden.</span>
+<span>Relaxte route: voorkeur voor N-wegen en rustige wegen</span>
+</label>
+
+<label class="check">
+<input type="checkbox" id="noHighway" checked>
+<span>Vermijd snelwegen</span>
+</label>
+
+<label class="check">
+<input type="checkbox" id="noTunnels" checked>
+<span>Vermijd tunnels</span>
 </label>
 
 <button class="full" id="calculate">Bereken routes</button>
 
 <div class="status" id="status">
-Vul je bestemming in.
+Klaar om te navigeren.
 </div>
 
 <hr>
 
 <h3>Navigatie</h3>
 
-<button class="secondary" id="startNav" disabled>
-Start navigatie
+<button class="full dark" id="start" disabled>
+▶ Start navigatie
 </button>
 
-<button class="secondary" id="stopNav" disabled>
+<button class="full gray" id="stop" disabled>
 Stop navigatie
 </button>
 
 <label class="check">
 <input type="checkbox" id="voice" checked>
-<span>Gesproken aanwijzingen</span>
+<span>Nederlandse gesproken aanwijzingen</span>
 </label>
 
-<div class="status" id="gpsStatus">
-GPS nog niet gestart.
+<div class="status" id="gps">
+GPS niet actief.
 </div>
 
 </section>
@@ -234,32 +217,59 @@ GPS nog niet gestart.
 <section class="right">
 
 <div class="mapbox">
-<h3>Routekaart</h3>
+<div class="maphead">
+<strong>Routekaart</strong>
+<div class="legend">
+<span class="dot" style="background:var(--blue)"></span>Snelste
+<span class="dot" style="background:var(--red)"></span>Kortste
+<span class="dot" style="background:var(--green)"></span>Relaxte
+</div>
+</div>
 <div id="map"></div>
 </div>
 
 <div class="routes" id="routes"></div>
 
-<div class="navbox">
+<div class="navigation">
 <div>
 <div class="small">VOLGENDE MANOEUVRE</div>
-<div class="turn" id="nextTurn">
-Nog geen route geselecteerd
+<div class="turn" id="turn">Nog geen route geselecteerd</div>
+<div class="small" id="distance">—</div>
+
+<div class="lanes" id="lanes">
+<div class="lane">↑</div>
+<div class="lane">↑</div>
+<div class="lane">↑</div>
 </div>
-<div class="small" id="navMeta">
-Bereken eerst een route.
+<div class="small" id="laneInfo">
+Rijstrookgegevens nog niet beschikbaar.
 </div>
 </div>
-<div style="font-size:35px" id="turnIcon">↗</div>
+<div class="arrow" id="arrow">↗</div>
+</div>
+
+<div class="traffic">
+<strong>Verkeersinformatie</strong>
+<div class="status" id="traffic">
+Live verkeersinformatie nog niet aangesloten.
+</div>
 </div>
 
 <div class="warning">
-<strong>Let op:</strong>
-Dit prototype gebruikt OpenStreetMap, Nominatim en OSRM.
-Live verkeersinformatie, ongevallen, werkzaamheden en afsluitingen
-zijn nog niet aangesloten. De relaxte route is voorlopig een
-alternatieve route en garandeert geen vermijding van snelwegen
-of rotondes. Rijstrookbegeleiding is nog niet beschikbaar.
+<strong>Technische status:</strong><br>
+De routeberekening gebruikt de publieke OSRM-routeplanner.
+De relaxte route wordt voorlopig gekozen uit beschikbare
+alternatieven. Deze versie garandeert dus nog niet dat
+snelwegen, tunnels, meerbaansrotondes, complexe kruispunten
+en korte invoegstroken allemaal worden vermeden.
+
+Voor echte wegkenmerken is een OSM-gebaseerde router
+zoals Valhalla nodig met een aangepast routeprofiel.
+
+Live verkeersinformatie van NDW vereist een aparte
+DATEX II-koppeling. Rijstrookbegeleiding vereist
+beschikbare rijstrookgegevens. Deze functies zijn
+nog niet volledig aangesloten.
 </div>
 
 </section>
@@ -268,412 +278,353 @@ of rotondes. Rijstrookbegeleiding is nog niet beschikbaar.
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-
-const map = L.map('map').setView([52.2,5.3],7);
-
-L.tileLayer(
-'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-{
-  attribution:'© OpenStreetMap contributors'
-}
-).addTo(map);
-
-let routeLines=[];
-let routeChoices=[];
-let selectedRoute=null;
-let watchId=null;
-let lastSpoken=-1;
-let gpsMarker=null;
-
-const colors=['#1976d2','#df4545','#159968'];
-
 const $ = id => document.getElementById(id);
 
-function status(text) {
-  $('status').textContent=text;
+const colors = [
+ "#1976d2",
+ "#dc4545",
+ "#159968"
+];
+
+const map = L.map("map").setView([52.5,5.4],7);
+
+L.tileLayer(
+ "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+ {
+  maxZoom:19,
+  attribution:"© OpenStreetMap contributors"
+ }
+).addTo(map);
+
+let routes = [];
+let lines = [];
+let selected = 0;
+let watch = null;
+let marker = null;
+let currentPosition = null;
+let navigationSteps = [];
+
+function speak(text) {
+ if(!$("voice").checked) return;
+ if(!window.speechSynthesis) return;
+
+ speechSynthesis.cancel();
+
+ const utterance = new SpeechSynthesisUtterance(text);
+ utterance.lang = "nl-NL";
+ speechSynthesis.speak(utterance);
 }
 
-async function geocode(place) {
+async function locate(place) {
+ const url =
+ "https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=nl&limit=1&q="
+ + encodeURIComponent(place);
 
-  const url =
-  'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=nl&limit=1&q='
-  + encodeURIComponent(place);
+ const response = await fetch(url);
 
-  const response=await fetch(url);
+ if(!response.ok) throw Error("Locatie zoeken mislukt.");
 
-  if(!response.ok)
-    throw Error('Locatie zoeken mislukt.');
+ const data = await response.json();
 
-  const data=await response.json();
+ if(!data.length) throw Error("Plaats niet gevonden: "+place);
 
-  if(!data.length)
-    throw Error('Locatie niet gevonden: '+place);
-
-  return [
-    Number(data[0].lon),
-    Number(data[0].lat)
-  ];
+ return [
+  Number(data[0].lon),
+  Number(data[0].lat)
+ ];
 }
 
-async function fetchRoutes(points) {
+async function getRoutes(points) {
+ const coordinates = points.map(p=>p.join(",")).join(";");
 
-  const coordinates=points
-    .map(p=>p.join(','))
-    .join(';');
+ const url =
+ "https://router.project-osrm.org/route/v1/driving/"
+ + coordinates
+ + "?alternatives=3&steps=true&overview=full&geometries=geojson";
 
-  const url=
-  'https://router.project-osrm.org/route/v1/driving/'
-  +coordinates
-  +'?alternatives=3&steps=true&overview=full&geometries=geojson';
+ const response = await fetch(url);
 
-  const response=await fetch(url);
+ if(!response.ok) throw Error("Routeplanner tijdelijk niet bereikbaar.");
 
-  if(!response.ok)
-    throw Error('Routeberekening mislukt.');
+ const data = await response.json();
 
-  const data=await response.json();
+ if(data.code !== "Ok" || !data.routes.length)
+  throw Error("Geen routes gevonden.");
 
-  if(data.code!=='Ok'||!data.routes.length)
-    throw Error('Geen routes gevonden.');
-
-  return data.routes;
+ return data.routes;
 }
 
-function formatTime(seconds) {
+function duration(seconds) {
+ const m = Math.round(seconds/60);
 
-  const minutes=Math.round(seconds/60);
-
-  return minutes<60
-    ? minutes+' min'
-    : Math.floor(minutes/60)+'u '+minutes%60+' min';
+ return m < 60
+  ? m+" min"
+  : Math.floor(m/60)+"u "+m%60+" min";
 }
 
-function clearRoutes() {
+function distance(km) {
+ return km.toFixed(1)+" km";
+}
 
-  routeLines.forEach(line=>map.removeLayer(line));
-  routeLines=[];
+function clearLines() {
+ lines.forEach(l=>map.removeLayer(l));
+ lines=[];
 }
 
 function drawRoutes() {
+ clearLines();
 
-  clearRoutes();
+ routes.forEach((route,index)=> {
+  const line = L.geoJSON(route.geometry,{
+   style:{
+    color:colors[index],
+    weight:index===selected?7:5,
+    opacity:index===selected?1:.7
+   }
+  }).addTo(map);
 
-  routeChoices.forEach((route,index)=>{
+  line.on("click",()=>selectRoute(index));
 
-    const line=L.geoJSON(route.geometry,{
-      style:{
-        color:colors[index],
-        weight:index===selectedRoute?7:5,
-        opacity:index===selectedRoute?1:0.7
-      }
-    }).addTo(map);
+  lines.push(line);
+ });
 
-    line.on('click',()=>selectRoute(index));
-
-    routeLines.push(line);
-  });
-
-  if(routeLines.length) {
-    const group=L.featureGroup(routeLines);
-    map.fitBounds(group.getBounds(),{padding:[25,25]});
-  }
+ if(lines.length) {
+  map.fitBounds(
+   L.featureGroup(lines).getBounds(),
+   {padding:[25,25]}
+  );
+ }
 }
 
-function arrow(modifier) {
-
-  const arrows={
-    left:'⬅',
-    right:'➡',
-    straight:'⬆',
-    slight_left:'↖',
-    slight_right:'↗',
-    uturn:'↩',
-    sharp_left:'⬅',
-    sharp_right:'➡'
-  };
-
-  return arrows[modifier]||'↗';
+function getManeuvers(route) {
+ return route.legs.flatMap(leg=>leg.steps||[])
+ .filter(step=>step.maneuver);
 }
 
 function instruction(step) {
+ const mod = step.maneuver.modifier || "straight";
 
-  const maneuver=step.maneuver||{};
-  const modifier=maneuver.modifier||'straight';
+ const words = {
+  left:"Sla linksaf",
+  right:"Sla rechtsaf",
+  straight:"Ga rechtdoor",
+  slight_left:"Houd links aan",
+  slight_right:"Houd rechts aan",
+  sharp_left:"Sla scherp linksaf",
+  sharp_right:"Sla scherp rechtsaf",
+  uturn:"Keer om"
+ };
 
-  const words={
-    left:'Sla linksaf',
-    right:'Sla rechtsaf',
-    straight:'Ga rechtdoor',
-    slight_left:'Houd links aan',
-    slight_right:'Houd rechts aan',
-    uturn:'Maak een U-bocht',
-    sharp_left:'Sla scherp linksaf',
-    sharp_right:'Sla scherp rechtsaf'
-  };
+ return (words[mod] || "Volg de route")
+  +(step.name?" naar "+step.name:"");
+}
 
-  return (words[modifier]||'Volg de route')
-    +(step.name?' naar '+step.name:'');
+function showManeuver(step) {
+ if(!step) return;
+
+ $("turn").textContent=instruction(step);
+
+ $("arrow").textContent=({
+  left:"⬅",
+  right:"➡",
+  straight:"⬆",
+  slight_left:"↖",
+  slight_right:"↗",
+  uturn:"↩"
+ })[step.maneuver.modifier] || "↗";
+
+ $("distance").textContent=
+  "Wegdeel: "+Math.round(step.distance||0)+" meter";
+
+ $("laneInfo").textContent=
+  "Geen gevalideerde rijstrookgegevens beschikbaar.";
 }
 
 function selectRoute(index) {
+ selected=index;
 
-  selectedRoute=index;
+ document.querySelectorAll(".route").forEach((el,i)=>{
+  el.classList.toggle("selected",i===index);
+ });
 
-  document.querySelectorAll('.route')
-    .forEach((el,i)=>{
-      el.classList.toggle('selected',i===index);
-    });
+ drawRoutes();
 
-  drawRoutes();
+ navigationSteps=getManeuvers(routes[index]);
 
-  $('startNav').disabled=false;
+ showManeuver(
+  navigationSteps.find(s=>s.maneuver.type!=="depart")
+  ||navigationSteps[0]
+ );
 
-  const route=routeChoices[index];
-
-  const steps=route.legs.flatMap(leg=>leg.steps||[]);
-
-  const next=steps.find(s=>
-    s.maneuver&&s.maneuver.type!=='depart'
-  );
-
-  $('nextTurn').textContent=next
-    ?instruction(next)
-    :'Volg de route naar je bestemming';
-
-  $('navMeta').textContent=
-    formatTime(route.duration)
-    +' · '+(route.distance/1000).toFixed(1)+' km';
-
-  $('turnIcon').textContent=
-    arrow(next?.maneuver?.modifier);
+ $("start").disabled=false;
 }
 
-function renderRoutes(routes) {
+function createCards(raw) {
+ const fastest=raw.reduce((a,b)=>a.duration<b.duration?a:b);
+ const shortest=raw.reduce((a,b)=>a.distance<b.distance?a:b);
 
-  const fastest=routes.reduce(
-    (a,b)=>a.duration<b.duration?a:b
-  );
+ let candidates=[fastest,shortest,...raw.filter(r=>r!==fastest&&r!==shortest)];
 
-  const shortest=routes.reduce(
-    (a,b)=>a.distance<b.distance?a:b
-  );
+ routes=[];
 
-  const relaxed=
-    routes.find(r=>r!==fastest&&r!==shortest)
-    ||routes.find(r=>r!==fastest)
-    ||fastest;
+ for(const route of candidates) {
+  const key=JSON.stringify(route.geometry.coordinates);
+  if(!routes.some(r=>JSON.stringify(r.geometry.coordinates)===key))
+   routes.push(route);
+  if(routes.length===3) break;
+ }
 
-  const choices=[
-    {name:'Snelste route',route:fastest},
-    {name:'Kortste route',route:shortest},
-    {name:'Relaxte route',route:relaxed}
+ $("routes").innerHTML="";
+
+ routes.forEach((route,index)=>{
+  let title = route===fastest
+   ? "Snelste route"
+   : route===shortest
+    ? "Kortste route"
+    : "Relaxte kandidaat";
+
+  const card=document.createElement("div");
+  card.className="route";
+  card.style.borderTop="4px solid "+colors[index];
+
+  card.innerHTML=`
+   <h3>${title}</h3>
+   <div class="time">${duration(route.duration)}</div>
+   <strong>${distance(route.distance/1000)}</strong>
+   <div class="small">Selecteer deze route</div>
+  `;
+
+  card.onclick=()=>selectRoute(index);
+
+  $("routes").appendChild(card);
+ });
+
+ if(routes.length) selectRoute(0);
+}
+
+$("calculate").onclick=async()=>{
+ const from=$("from").value.trim();
+ const via=$("via").value.trim();
+ const to=$("to").value.trim();
+
+ if(!from||!to) {
+  $("status").textContent="Vul vertrekpunt en bestemming in.";
+  return;
+ }
+
+ $("calculate").disabled=true;
+ $("status").textContent="Locaties zoeken...";
+
+ try {
+  const points=[await locate(from)];
+
+  if(via) points.push(await locate(via));
+
+  points.push(await locate(to));
+
+  $("status").textContent="Routes berekenen...";
+
+  const result=await getRoutes(points);
+
+  createCards(result);
+
+  $("status").textContent=
+   routes.length+" verschillende route(s) gevonden.";
+
+ } catch(error) {
+  $("status").textContent=error.message;
+ } finally {
+  $("calculate").disabled=false;
+ }
+};
+
+$("start").onclick=()=>{
+ if(!navigator.geolocation) {
+  $("gps").textContent="GPS niet beschikbaar.";
+  return;
+ }
+
+ if(!window.isSecureContext) {
+  $("gps").textContent="GPS vereist een HTTPS-verbinding.";
+  return;
+ }
+
+ $("start").disabled=true;
+ $("stop").disabled=false;
+
+ $("gps").textContent="GPS gestart.";
+
+ speak("Navigatie gestart.");
+
+ watch=navigator.geolocation.watchPosition(position=>{
+  currentPosition=[
+   position.coords.latitude,
+   position.coords.longitude
   ];
 
-  const seen=new Set();
+  if(marker) map.removeLayer(marker);
 
-  routeChoices=[];
+  marker=L.circleMarker(currentPosition,{
+   radius:8,
+   color:"white",
+   weight:2,
+   fillColor:colors[0],
+   fillOpacity:1
+  }).addTo(map);
 
-  choices.forEach(choice=>{
+  map.panTo(currentPosition);
 
-    const key=choice.route.geometry.coordinates
-      .map(p=>p.join(','))
-      .join('|');
+  if(!navigationSteps.length) return;
 
-    if(!seen.has(key)) {
-      seen.add(key);
-      routeChoices.push(choice.route);
-    }
+  let nearest=0;
+  let min=Infinity;
+
+  navigationSteps.forEach((step,index)=>{
+   const loc=step.maneuver.location;
+
+   const d=map.distance(
+    currentPosition,
+    [loc[1],loc[0]]
+   );
+
+   if(d<min) {
+    min=d;
+    nearest=index;
+   }
   });
 
-  $('routes').innerHTML='';
+  showManeuver(navigationSteps[nearest]);
 
-  routeChoices.forEach((route,index)=>{
+  $("gps").textContent="GPS actief.";
 
-    const name=route===fastest
-      ?'Snelste route'
-      :route===shortest
-        ?'Kortste route'
-        :'Relaxte route';
-
-    const card=document.createElement('div');
-
-    card.className='route';
-    card.style.borderTop='4px solid '+colors[index];
-
-    card.innerHTML=`
-      <h3>${name}</h3>
-      <div class="time">${formatTime(route.duration)}</div>
-      <div>${(route.distance/1000).toFixed(1)} km</div>
-      <div class="small">Verwachte reistijd</div>
-    `;
-
-    card.onclick=()=>selectRoute(index);
-
-    $('routes').appendChild(card);
-  });
-
-  selectedRoute=0;
-  selectRoute(0);
-}
-
-$('calculate').onclick=async()=>{
-
-  const from=$('from').value.trim();
-  const via=$('via').value.trim();
-  const to=$('to').value.trim();
-
-  if(!from||!to) {
-    status('Vul vertrekpunt en bestemming in.');
-    return;
-  }
-
-  $('calculate').disabled=true;
-  $('routes').innerHTML='';
-
-  status('Locaties zoeken...');
-
-  try {
-
-    const points=[await geocode(from)];
-
-    if(via)
-      points.push(await geocode(via));
-
-    points.push(await geocode(to));
-
-    status('Routes berekenen...');
-
-    const routes=await fetchRoutes(points);
-
-    renderRoutes(routes);
-
-    status(routeChoices.length+' verschillende routes gevonden.');
-
-  } catch(error) {
-
-    status(error.message);
-
-  } finally {
-
-    $('calculate').disabled=false;
-
-  }
+ },error=>{
+  $("gps").textContent="GPS-fout: "+error.message;
+  $("start").disabled=false;
+  $("stop").disabled=true;
+ },{
+  enableHighAccuracy:true,
+  maximumAge:2000,
+  timeout:15000
+ });
 };
 
-function speak(text) {
+$("stop").onclick=()=>{
+ if(watch!==null)
+  navigator.geolocation.clearWatch(watch);
 
-  if(!$('voice').checked) return;
+ watch=null;
 
-  if(!('speechSynthesis' in window)) return;
+ $("start").disabled=routes.length===0;
+ $("stop").disabled=true;
 
+ $("gps").textContent="Navigatie gestopt.";
+
+ if(window.speechSynthesis)
   speechSynthesis.cancel();
-
-  const utterance=new SpeechSynthesisUtterance(text);
-  utterance.lang='nl-NL';
-
-  speechSynthesis.speak(utterance);
-}
-
-$('startNav').onclick=()=>{
-
-  if(selectedRoute===null) return;
-
-  if(!navigator.geolocation) {
-    $('gpsStatus').textContent='GPS niet beschikbaar.';
-    return;
-  }
-
-  $('gpsStatus').textContent='GPS gestart.';
-
-  const route=routeChoices[selectedRoute];
-
-  const steps=route.legs.flatMap(leg=>leg.steps||[]);
-
-  watchId=navigator.geolocation.watchPosition(position=>{
-
-    const point=[
-      position.coords.latitude,
-      position.coords.longitude
-    ];
-
-    if(gpsMarker)
-      map.removeLayer(gpsMarker);
-
-    gpsMarker=L.circleMarker(point,{
-      radius:8,
-      color:'#fff',
-      weight:2,
-      fillColor:'#1976d2',
-      fillOpacity:1
-    }).addTo(map);
-
-    map.setView(point,15);
-
-    let nearest=null;
-    let distance=Infinity;
-
-    steps.forEach((step,index)=>{
-
-      const loc=step.maneuver?.location;
-
-      if(!loc) return;
-
-      const d=map.distance(point,[loc[1],loc[0]]);
-
-      if(d<distance) {
-        distance=d;
-        nearest=index;
-      }
-    });
-
-    if(nearest!==null) {
-
-      const step=steps[nearest];
-
-      $('nextTurn').textContent=instruction(step);
-
-      $('navMeta').textContent=
-        'Afstand tot manoeuvre: '+Math.round(distance)+' meter';
-
-      $('turnIcon').textContent=
-        arrow(step.maneuver?.modifier);
-
-      if(distance<350&&nearest!==lastSpoken) {
-        speak(instruction(step));
-        lastSpoken=nearest;
-      }
-    }
-
-  },error=>{
-
-    $('gpsStatus').textContent='GPS-fout: '+error.message;
-
-  },{
-    enableHighAccuracy:true,
-    maximumAge:3000
-  });
-
-  $('startNav').disabled=true;
-  $('stopNav').disabled=false;
-
-  speak('Navigatie gestart.');
 };
 
-$('stopNav').onclick=()=>{
-
-  if(watchId!==null)
-    navigator.geolocation.clearWatch(watchId);
-
-  watchId=null;
-
-  $('startNav').disabled=selectedRoute===null;
-  $('stopNav').disabled=true;
-
-  $('gpsStatus').textContent='Navigatie gestopt.';
-
-  if('speechSynthesis' in window)
-    speechSynthesis.cancel();
-};
+$("traffic").textContent=
+ "NDW-verkeersfeeds zijn nog niet aangesloten. Er worden geen fictieve live meldingen getoond.";
 
 </script>
 </body>
