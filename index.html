@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Routewise 4.0</title>
+<title>Routewise 4.1</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--blue:#1976d2;--red:#df4141;--green:#159968;--navy:#10263b;--bg:#f1f5f8}
@@ -18,12 +18,12 @@ main{max-width:1350px;margin:18px auto;padding:12px;display:grid;grid-template-c
 h2{font-size:20px;margin-top:0}
 label{display:block;font-size:13px;font-weight:bold;margin:13px 0 6px}
 input[type=text]{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
-.check{display:flex;gap:8px;font-weight:normal;align-items:flex-start}
 button{border:0;border-radius:8px;padding:12px;background:var(--blue);color:white;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5}
 .full{width:100%;margin-top:13px}
 .dark{background:var(--navy)}
 .gray{background:#e8eef3;color:#26394c}
+.check{display:flex;gap:8px;font-weight:normal;align-items:flex-start}
 .status{font-size:12px;color:#64748b;margin-top:10px;line-height:1.5}
 .right{display:grid;gap:12px}
 #map{height:460px;border-radius:9px}
@@ -43,7 +43,10 @@ button:disabled{opacity:.5}
 .lanes{display:flex;gap:5px;margin-top:10px}
 .lane{flex:1;background:#edf1f5;text-align:center;padding:10px;border-radius:5px;font-size:20px}
 .notice{background:#fff7e6;color:#73551d;border-radius:9px;padding:12px;font-size:12px;line-height:1.5}
-.good{color:#07834e}
+.places{background:#f3f8fc;border:1px solid #dce8f1;border-radius:10px;padding:13px}
+.places h3{font-size:14px;margin:0 0 7px}
+.place-list{font-size:13px;line-height:1.8}
+.place-list span{color:#159968;font-weight:bold}
 @media(max-width:850px){
  main{grid-template-columns:1fr}
  .routes{grid-template-columns:1fr}
@@ -61,21 +64,19 @@ button:disabled{opacity:.5}
 </header>
 
 <main>
-
 <aside class="panel">
 <h2>Plan je route</h2>
 
 <label>Vertrekpunt</label>
-<input id="from" value="Drogteropslagen">
+<input id="from" type="text" value="Drogteropslagen">
 
 <label>Via een plaats (optioneel)</label>
-<input id="via" placeholder="Bijvoorbeeld Zwolle">
+<input id="via" type="text" placeholder="Bijvoorbeeld Zwolle">
 
 <label>Bestemming</label>
-<input id="to" placeholder="Bijvoorbeeld Utrecht">
+<input id="to" type="text" placeholder="Bijvoorbeeld Utrecht">
 
 <button class="full" id="calculate">Bereken 3 routes</button>
-
 <div class="status" id="status">Klaar om routes te berekenen.</div>
 
 <hr>
@@ -116,6 +117,11 @@ button:disabled{opacity:.5}
 
 <div class="routes" id="routes"></div>
 
+<div class="places" id="places" style="display:none">
+ <h3>Belangrijkste plaatsen onderweg</h3>
+ <div class="place-list" id="placeList">Plaatsen worden opgezocht...</div>
+</div>
+
 <div class="navigation">
  <div>
   <div class="small">VOLGENDE MANOEUVRE</div>
@@ -126,9 +132,7 @@ button:disabled{opacity:.5}
    <div class="lane">↑</div>
    <div class="lane">↑</div>
   </div>
-  <div class="small" id="laneInfo">
-   Rijstrookgegevens niet beschikbaar.
-  </div>
+  <div class="small" id="laneInfo">Rijstrookgegevens niet beschikbaar.</div>
  </div>
  <div class="arrow" id="arrow">↗</div>
 </div>
@@ -141,14 +145,15 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="notice">
- <b>Belangrijk:</b> De relaxte route gebruikt een afzonderlijke
- Valhalla-berekening met een zeer lage snelwegvoorkeur.
- Dit ontmoedigt snelwegen, maar garandeert ze niet volledig
- uit te sluiten. Ook tunnels, meerbaansrotondes, korte
- invoegstroken en complexe kruispunten worden door deze
- openbare router niet allemaal hard uitgesloten.
- Rijstrookbegeleiding en live verkeersinformatie zijn
- nog niet aangesloten.
+ <b>Technische status:</b><br>
+ Routes worden afzonderlijk berekend met Valhalla.
+ Iedere route wordt gecontroleerd aan de hand van de
+ Nederlandse landsgrens. Routes die buiten Nederland komen,
+ worden niet getoond. De relaxte route gebruikt een lage
+ snelwegvoorkeur, maar vermijdt nog niet gegarandeerd alle
+ tunnels, meerbaansrotondes, korte invoegstroken en complexe
+ kruispunten. Rijstrookbegeleiding en live verkeersinformatie
+ moeten nog worden aangesloten.
 </div>
 
 </section>
@@ -177,6 +182,7 @@ let steps=[];
 let lastSpoken="";
 let lastStep=-1;
 let offRouteCount=0;
+let netherlandsBoundary=null;
 
 function speak(message){
  if(!$("voice").checked||!window.speechSynthesis)return;
@@ -196,10 +202,86 @@ async function geocode(place){
  if(!response.ok)throw Error("Locatie zoeken mislukt.");
  const data=await response.json();
  if(!data.length)throw Error("Plaats niet gevonden: "+place);
- return {
-  lon:Number(data[0].lon),
-  lat:Number(data[0].lat)
- };
+ return {lon:Number(data[0].lon),lat:Number(data[0].lat)};
+}
+
+/* Nederlandse landsgrens ophalen */
+
+async function getNetherlandsBoundary(){
+ if(netherlandsBoundary)return netherlandsBoundary;
+
+ const url="https://nominatim.openstreetmap.org/search?format=jsonv2&featureType=country&q=Netherlands&polygon_geojson=1&limit=1";
+
+ const response=await fetch(url);
+ if(!response.ok)throw Error("Nederlandse landsgrens kon niet worden opgehaald.");
+
+ const data=await response.json();
+
+ if(!data.length||!data[0].geojson)
+  throw Error("Nederlandse landsgrens niet beschikbaar.");
+
+ netherlandsBoundary=data[0].geojson;
+ return netherlandsBoundary;
+}
+
+/* Controle of een punt binnen de landsgrens ligt */
+
+function insideRing(point,ring){
+ const x=point[0],y=point[1];
+ let inside=false;
+
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const xi=ring[i][0],yi=ring[i][1];
+  const xj=ring[j][0],yj=ring[j][1];
+
+  const intersect=((yi>y)!==(yj>y))&&
+   (x<(xj-xi)*(y-yi)/(yj-yi)+xi);
+
+  if(intersect)inside=!inside;
+ }
+ return inside;
+}
+
+function insidePolygon(point,polygon){
+ if(!insideRing(point,polygon[0]))return false;
+
+ for(let i=1;i<polygon.length;i++){
+  if(insideRing(point,polygon[i]))return false;
+ }
+ return true;
+}
+
+function insideGeoJSON(point,geo){
+ if(geo.type==="Polygon")
+  return insidePolygon(point,geo.coordinates);
+
+ if(geo.type==="MultiPolygon")
+  return geo.coordinates.some(p=>insidePolygon(point,p));
+
+ return false;
+}
+
+/* Routegeometrie controleren */
+
+function validateRoute(trip,boundary){
+ const coords=trip.legs.flatMap(leg=>decodePolyline(leg.shape));
+
+ if(!coords.length)return false;
+
+ // Controleer maximaal 250 verspreide punten.
+ const count=Math.min(coords.length,250);
+
+ for(let i=0;i<count;i++){
+  const index=Math.round(i*(coords.length-1)/Math.max(1,count-1));
+  const p=coords[index];
+
+  // Coördinaten in GeoJSON-volgorde: longitude, latitude.
+  if(!insideGeoJSON([p[1],p[0]],boundary)){
+   return false;
+  }
+ }
+
+ return true;
 }
 
 /* Valhalla routeberekening */
@@ -243,7 +325,7 @@ async function valhalla(points,profile){
  return data.trip;
 }
 
-/* Polyline6 omzetten naar kaartcoördinaten */
+/* Polyline6 naar kaartcoördinaten */
 
 function decodePolyline(str,precision=6){
  let index=0,lat=0,lon=0;
@@ -277,26 +359,19 @@ function decodePolyline(str,precision=6){
  return coordinates;
 }
 
-function routeCoordinates(trip){
- return trip.legs.flatMap(leg=>decodePolyline(leg.shape));
-}
-
-function routeDistance(trip){
- return trip.summary.length;
-}
-
-function routeTime(trip){
- return trip.summary.time;
-}
+function routeDistance(trip){return trip.summary.length}
+function routeTime(trip){return trip.summary.time}
 
 function formatTime(seconds){
  const m=Math.round(seconds/60);
  return m<60?m+" min":Math.floor(m/60)+"u "+m%60+" min";
 }
 
-/* De drie onafhankelijke routeprofielen */
+/* Drie afzonderlijke profielen */
 
 async function calculateAll(points){
+ const boundary=await getNetherlandsBoundary();
+
  const jobs=[
   {
    name:"Snelste route",
@@ -323,25 +398,37 @@ async function calculateAll(points){
 
  routes=[];
 
- results.forEach((result,index)=>{
-  if(result.status==="fulfilled"){
-   routes.push({
-    name:jobs[index].name,
-    trip:result.value,
-    color:COLORS[index],
-    originalIndex:index
-   });
-  }else{
+ for(let index=0;index<results.length;index++){
+  const result=results[index];
+
+  if(result.status!=="fulfilled"){
    console.warn(jobs[index].name,result.reason);
+   continue;
   }
- });
+
+  const trip=result.value;
+
+  if(!validateRoute(trip,boundary)){
+   console.warn(jobs[index].name+" afgekeurd: route buiten Nederland.");
+   continue;
+  }
+
+  routes.push({
+   name:jobs[index].name,
+   trip:trip,
+   color:COLORS[index],
+   originalIndex:index
+  });
+ }
 
  if(!routes.length)
-  throw Error("Geen van de drie routeberekeningen is gelukt.");
+  throw Error("Geen route binnen Nederland gevonden. Probeer een andere route.");
 
  renderCards();
  selectRoute(0);
 }
+
+/* Routekaarten */
 
 function renderCards(){
  $("routes").innerHTML="";
@@ -361,13 +448,15 @@ function renderCards(){
    <h3>${label}</h3>
    <div class="time">${formatTime(routeTime(r.trip))}</div>
    <b>${routeDistance(r.trip).toFixed(1)} km</b>
-   <div class="small">Afzonderlijk berekend</div>
+   <div class="small">Klik voor plaatsen onderweg</div>
   `;
 
   card.onclick=()=>selectRoute(index);
   $("routes").appendChild(card);
  });
 }
+
+/* Routes op de kaart */
 
 function drawRoutes(){
  lines.forEach(l=>map.removeLayer(l));
@@ -393,6 +482,106 @@ function drawRoutes(){
  }
 }
 
+/* Hoofdplaatsen onderweg ophalen */
+
+function sleep(ms){
+ return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+async function reversePlace(point){
+ const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+point[0]+"&lon="+point[1]+"&zoom=10&addressdetails=1";
+
+ const response=await fetch(url);
+ if(!response.ok)return null;
+
+ const data=await response.json();
+ const a=data.address||{};
+
+ return a.city||a.town||a.municipality||a.village||null;
+}
+
+function sampleRoute(trip,max=9){
+ const coords=trip.legs.flatMap(leg=>decodePolyline(leg.shape));
+
+ if(coords.length<=max)return coords;
+
+ return Array.from({length:max},(_,i)=>{
+  const index=Math.round(i*(coords.length-1)/(max-1));
+  return coords[index];
+ });
+}
+
+async function showMainPlaces(trip){
+ $("places").style.display="block";
+ $("placeList").textContent="Belangrijkste plaatsen worden opgezocht...";
+
+ const samples=sampleRoute(trip,9);
+ const places=[];
+
+ for(let i=0;i<samples.length;i++){
+  try{
+   const name=await reversePlace(samples[i]);
+
+   if(name&&places[places.length-1]!==name&&!places.includes(name)){
+    places.push(name);
+   }
+  }catch(e){
+   console.warn("Plaats niet gevonden",e);
+  }
+
+  // Nominatim gebruik beperken tot maximaal één aanvraag per seconde.
+  if(i<samples.length-1)await sleep(1100);
+ }
+
+ $("placeList").innerHTML="";
+
+ if(!places.length){
+  $("placeList").textContent="Plaatsnamen konden niet worden opgehaald.";
+  return;
+ }
+
+ places.forEach((place,index)=>{
+  const item=document.createElement("span");
+  item.textContent=place;
+  $("placeList").appendChild(item);
+
+  if(index<places.length-1){
+   const separator=document.createTextNode(" → ");
+   $("placeList").appendChild(separator);
+  }
+ });
+}
+
+/* Route selecteren */
+
+function selectRoute(index){
+ if(index>=routes.length)return;
+
+ selected=index;
+ steps=allManeuvers(routes[index].trip);
+ lastStep=-1;
+ lastSpoken="";
+
+ document.querySelectorAll(".route").forEach((el,i)=>{
+  el.classList.toggle("selected",i===index);
+ });
+
+ drawRoutes();
+
+ const next=steps.findIndex(m=>!/start|depart/i.test(m.instruction||""));
+ const first=next<0?0:next;
+
+ showStep(first);
+ lastStep=first;
+
+ $("start").disabled=false;
+
+ // Toon de belangrijkste plaatsen van de geselecteerde route.
+ showMainPlaces(routes[index].trip);
+}
+
+/* Navigatie */
+
 function allManeuvers(trip){
  return trip.legs.flatMap(leg=>leg.maneuvers||[]);
 }
@@ -403,10 +592,10 @@ function getInstruction(m){
 
 function getArrow(m){
  const t=m.type;
+
  if(t===10||t===11)return "↩";
  if(t===12)return "⬆";
 
- const s=m.begin_cardinal_direction;
  if(m.instruction?.toLowerCase().includes("links"))return "⬅";
  if(m.instruction?.toLowerCase().includes("rechts"))return "➡";
 
@@ -425,37 +614,11 @@ function showStep(index){
 
  $("turn").textContent=getInstruction(m);
  $("arrow").textContent=getArrow(m);
-
- $("distance").textContent=
-  "Manoeuvre "+(index+1)+" van "+steps.length;
-
- $("laneInfo").textContent=
-  "Geen gevalideerde rijstrookgegevens beschikbaar.";
+ $("distance").textContent="Manoeuvre "+(index+1)+" van "+steps.length;
+ $("laneInfo").textContent="Geen gevalideerde rijstrookgegevens beschikbaar.";
 }
 
-function selectRoute(index){
- if(index>=routes.length)return;
-
- selected=index;
- steps=allManeuvers(routes[index].trip);
- lastStep=-1;
- lastSpoken="";
-
- document.querySelectorAll(".route").forEach((el,i)=>{
-  el.classList.toggle("selected",i===index);
- });
-
- drawRoutes();
-
- const next=steps.findIndex(m=>
-  !/start|depart/i.test(m.instruction||"")
- );
-
- showStep(next<0?0:next);
- lastStep=next<0?0:next;
-
- $("start").disabled=false;
-}
+/* Routeberekening starten */
 
 $("calculate").onclick=async()=>{
  const from=$("from").value.trim();
@@ -469,6 +632,8 @@ $("calculate").onclick=async()=>{
 
  $("calculate").disabled=true;
  $("routes").innerHTML="";
+ $("places").style.display="none";
+
  setStatus("Locaties zoeken...");
 
  try{
@@ -478,12 +643,12 @@ $("calculate").onclick=async()=>{
 
   points.push(await geocode(to));
 
-  setStatus("Drie afzonderlijke routes berekenen...");
+  setStatus("Nederlandse landsgrens ophalen en routes berekenen...");
 
   await calculateAll(points);
 
   setStatus(
-   routes.length+" van de 3 routeprofielen succesvol berekend."
+   routes.length+" van de 3 routes binnen Nederland gevonden."
   );
 
  }catch(e){
@@ -493,9 +658,7 @@ $("calculate").onclick=async()=>{
  }
 };
 
-function distanceBetween(a,b){
- return map.distance(a,b);
-}
+/* GPS */
 
 function nearestManeuver(){
  if(!position||!steps.length)return null;
@@ -503,17 +666,17 @@ function nearestManeuver(){
  let nearest=null;
  let minimum=Infinity;
 
+ const shape=routes[selected].trip.legs.flatMap(
+  leg=>decodePolyline(leg.shape)
+ );
+
  steps.forEach((m,index)=>{
-  if(!m.begin_shape_index&&!m.begin_shape_index===0)return;
-
-  const shape=routes[selected].trip.legs
-   .flatMap(leg=>decodePolyline(leg.shape));
-
-  const point=shape[Math.min(m.begin_shape_index||0,shape.length-1)];
+  const shapeIndex=m.begin_shape_index??0;
+  const point=shape[Math.min(shapeIndex,shape.length-1)];
 
   if(!point)return;
 
-  const d=distanceBetween(position,point);
+  const d=map.distance(position,point);
 
   if(d<minimum){
    minimum=d;
@@ -574,9 +737,9 @@ $("start").onclick=()=>{
 
    if(nearest.distance>1800){
     offRouteCount++;
+
     if(offRouteCount>=3&&$("recalc").checked){
-     $("gps").textContent=
-      "Mogelijk van route afgeweken. Stop veilig om opnieuw te plannen.";
+     $("gps").textContent="Mogelijk van route afgeweken. Stop veilig om opnieuw te plannen.";
      speak("Mogelijk van route afgeweken. Bereken opnieuw wanneer u veilig stilstaat.");
      offRouteCount=0;
     }
@@ -600,11 +763,10 @@ $("start").onclick=()=>{
 
 $("stop").onclick=()=>{
  if(watch!==null)navigator.geolocation.clearWatch(watch);
- watch=null;
 
+ watch=null;
  $("start").disabled=routes.length===0;
  $("stop").disabled=true;
-
  $("gps").textContent="Navigatie gestopt.";
 
  if(window.speechSynthesis)speechSynthesis.cancel();
