@@ -66,14 +66,14 @@ button:disabled{opacity:.5}
 <aside class="panel">
 <h2>Plan je route</h2>
 
-<label>Vertrekpunt</label>
-<input id="from" type="text" value="Drogteropslagen">
+<label>Vertrekadres of plaats</label>
+<input id="from" type="text" value="Drogteropslagen" placeholder="Bijv. Hoofdstraat 12, Zwolle">
 
-<label>Via een plaats (optioneel)</label>
-<input id="via" type="text" placeholder="Bijvoorbeeld Zwolle">
+<label>Via een adres of plaats (optioneel)</label>
+<input id="via" type="text" placeholder="Bijv. Stationsplein 1, Apeldoorn">
 
-<label>Bestemming</label>
-<input id="to" type="text" placeholder="Bijvoorbeeld Utrecht">
+<label>Bestemmingsadres of plaats</label>
+<input id="to" type="text" placeholder="Bijv. Dam 1, Amsterdam">
 
 <button class="full" id="calculate">Bereken 3 routes</button>
 <div class="status" id="status">Klaar om routes te berekenen.</div>
@@ -195,13 +195,43 @@ function setStatus(message){
  $("status").textContent=message;
 }
 
-async function geocode(place){
- const url="https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=nl&limit=1&q="+encodeURIComponent(place);
- const response=await fetch(url);
- if(!response.ok)throw Error("Locatie zoeken mislukt.");
+/* Adressen en plaatsen zoeken */
+
+async function geocode(query){
+ const cleaned=query.trim();
+
+ if(!cleaned)throw Error("Vul een adres of plaats in.");
+
+ const params=new URLSearchParams({
+  format:"jsonv2",
+  countrycodes:"nl",
+  addressdetails:"1",
+  limit:"5",
+  "accept-language":"nl",
+  q:cleaned
+ });
+
+ const response=await fetch(
+  "https://nominatim.openstreetmap.org/search?"+params.toString(),
+  {headers:{"Accept":"application/json"}}
+ );
+
+ if(!response.ok)
+  throw Error("Adres zoeken mislukt. Probeer het opnieuw.");
+
  const data=await response.json();
- if(!data.length)throw Error("Plaats niet gevonden: "+place);
- return {lon:Number(data[0].lon),lat:Number(data[0].lat)};
+
+ if(!data.length)
+  throw Error("Geen adres of plaats gevonden: "+cleaned);
+
+ const match=data[0];
+
+ return {
+  lon:Number(match.lon),
+  lat:Number(match.lat),
+  display_name:match.display_name,
+  address:match.address||{}
+ };
 }
 
 /* Nederlandse landsgrens ophalen */
@@ -267,14 +297,12 @@ function validateRoute(trip,boundary){
 
  if(!coords.length)return false;
 
- // Controleer maximaal 250 verspreide punten.
  const count=Math.min(coords.length,250);
 
  for(let i=0;i<count;i++){
   const index=Math.round(i*(coords.length-1)/Math.max(1,count-1));
   const p=coords[index];
 
-  // Coördinaten in GeoJSON-volgorde: longitude, latitude.
   if(!insideGeoJSON([p[1],p[0]],boundary)){
    return false;
   }
@@ -502,7 +530,6 @@ async function reversePlace(point){
  const data=await response.json();
  const a=data.address||{};
 
- // Geef voorkeur aan steden en grotere plaatsen; geen straatnamen.
  return a.city || a.town || a.municipality || null;
 }
 
@@ -510,8 +537,8 @@ function sampleRoute(trip,max=15){
  const coords=trip.legs.flatMap(leg=>decodePolyline(leg.shape));
  if(!coords.length)return [];
 
- // Neem punten verspreid over de volledige route, niet alleen opeenvolgende kaartpunten.
  const count=Math.min(max,coords.length);
+
  return Array.from({length:count},(_,i)=>{
   const index=Math.round(i*(coords.length-1)/Math.max(1,count-1));
   return coords[index];
@@ -522,37 +549,35 @@ let placeRequestId=0;
 
 async function showMainPlaces(route){
  const requestId=++placeRequestId;
+
  $("places").style.display="block";
  $("places").querySelector("h3").textContent=
   route.name+" – belangrijkste plaatsen onderweg";
+
  $("placeList").textContent="Plaatsen worden opgezocht...";
 
  const samples=sampleRoute(route.trip,15);
  const places=[];
 
  for(let i=0;i<samples.length;i++){
-  // Stop met de oude aanvraag als de gebruiker intussen een andere route kiest.
   if(requestId!==placeRequestId)return;
 
   try{
    const name=await reversePlace(samples[i]);
 
-   if(name && places[places.length-1]!==name && !places.includes(name)){
+   if(name && !places.includes(name)){
     places.push(name);
    }
   }catch(e){
    console.warn("Plaatsnaam niet beschikbaar:",e);
   }
 
-  // Nominatim publiek gebruik: aanvragen rustig na elkaar versturen.
   if(i<samples.length-1)await sleep(1100);
  }
 
  if(requestId!==placeRequestId)return;
 
  $("placeList").innerHTML="";
-
- // Toon maximaal zes verschillende grotere plaatsen in routevolgorde.
  const visiblePlaces=places.slice(0,6);
 
  if(!visiblePlaces.length){
@@ -596,7 +621,6 @@ function selectRoute(index){
 
  $("start").disabled=false;
 
- // Toon de belangrijkste plaatsen van de geselecteerde route.
  showMainPlaces(routes[index]);
 }
 
